@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B5D3B">
+<meta name="description" content="Scam Shield NG: check suspicious SMS, WhatsApp messages, links and fake credit alerts before you click, pay or reply.">
+<title>Scam Shield NG: check before you click, pay or reply</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#F2F5F1; --card:#fff; --ink:#0F1F1A; --muted:#53635C; --line:#D8E0DA;
+  --brand:#0B5D3B; --brand-2:#094A30;
+  --ok:#14804A; --ok-bg:#E3F4EA;
+  --mid:#9A5B00; --mid-bg:#FFF1D6;
+  --hi:#C62F36; --hi-bg:#FDEAEB;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --stamp:"Arial Black","Franklin Gothic Heavy",Impact,system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1.55;
+  padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #1B7BFF;outline-offset:2px;border-radius:6px}
+[hidden]{display:none!important}
+
+.top{background:var(--brand);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 18px 22px}
+.top-in{max-width:680px;margin:0 auto;display:flex;gap:14px;align-items:center}
+.top svg{flex:none}
+.top h1{font-size:1.35rem;letter-spacing:-.01em;line-height:1.15}
+.top p{color:#BFE3D0;font-size:.92rem;margin-top:2px}
+
+main{max-width:680px;margin:0 auto;padding:18px 14px 0}
+.panel{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font-size:1.15rem;margin-bottom:4px}
+h3{font-size:1rem;margin-bottom:4px}
+.sub{color:var(--muted);font-size:.9rem;margin-bottom:12px}
+
+textarea,input[type=text],input[type=search]{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:12px;background:#FAFCFA}
+textarea{min-height:150px;resize:vertical}
+textarea:focus,input:focus{border-color:var(--brand);background:#fff}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;font-size:.95rem}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.pri:active{background:var(--brand-2)}
+.btn.txt{border-color:transparent;background:none;color:var(--brand);padding-left:4px;padding-right:4px}
+
+/* Verdict */
+.res{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+.stampwrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.stamp{font-family:var(--stamp);font-size:1.35rem;line-height:1.05;text-transform:uppercase;letter-spacing:.02em;
+  border:4px solid currentColor;border-radius:8px;padding:8px 14px;transform:rotate(-4deg);display:inline-block;
+  animation:thud .28s ease-out}
+@keyframes thud{from{transform:rotate(-4deg) scale(1.5);opacity:0}to{transform:rotate(-4deg) scale(1);opacity:1}}
+.stamp.low{color:var(--ok)}.stamp.mid{color:var(--mid)}.stamp.high{color:var(--hi)}
+.count{font-size:.92rem;color:var(--muted)}
+.meter{height:8px;border-radius:6px;background:#E6EBE7;overflow:hidden;margin:14px 0 4px}
+.meter i{display:block;height:100%;border-radius:6px;transition:width .4s ease}
+.meter.low i{background:var(--ok)}.meter.mid i{background:#E39A19}.meter.high i{background:var(--hi)}
+.flags{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.flags li{border-left:4px solid var(--line);padding:2px 0 2px 12px}
+.flags.mid li,.flags.high li{border-left-color:var(--hi)}
+.flags b{display:block}
+.flags span{display:block;color:var(--muted);font-size:.9rem}
+.flags em{display:block;font-size:.82rem;color:var(--ink);background:#F1F4F1;border-radius:6px;padding:3px 8px;margin-top:4px;font-style:normal;word-break:break-all}
+.todo{margin-top:16px;border-radius:12px;padding:12px 14px;font-size:.93rem}
+.todo.low{background:var(--ok-bg)}.todo.mid{background:var(--mid-bg)}.todo.high{background:var(--hi-bg)}
+.todo b{display:block;margin-bottom:4px}
+.todo ul{padding-left:18px;display:grid;gap:3px}
+.fine{font-size:.8rem;color:var(--muted);margin-top:12px}
+
+/* Alert checker */
+fieldset{border:0;padding:0;margin:0 0 16px}
+legend{font-weight:700;margin-bottom:6px;font-size:.95rem}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;margin-bottom:6px;cursor:pointer;background:#FAFCFA}
+.opt input{margin-top:4px;accent-color:var(--brand);width:18px;height:18px;flex:none}
+.opt:has(input:checked){border-color:var(--brand);background:#EAF5EE}
+
+/* Guide */
+.rules{list-style:none;padding:0;display:grid;gap:8px}
+.rules li{padding-left:28px;position:relative}
+.rules li::before{content:"";position:absolute;left:2px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--brand)}
+details.sc{border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+details.sc+details.sc{margin-top:8px}
+details.sc summary{padding:13px 14px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}
+details.sc summary::after{content:"+";font-size:1.3rem;line-height:1;color:var(--brand)}
+details.sc[open] summary::after{content:"\2212"}
+details.sc summary::-webkit-details-marker{display:none}
+.sc-b{padding:0 14px 14px;font-size:.93rem;display:grid;gap:8px}
+.sc-b h4{font-size:.82rem;color:var(--muted);margin-bottom:2px}
+.sc-b ul{padding-left:18px;display:grid;gap:2px}
+.sc-b .do{background:var(--ok-bg);border-radius:10px;padding:10px 12px}
+ol.steps{padding-left:20px;display:grid;gap:6px}
+
+/* Bottom nav */
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);
+  padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+nav div{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+nav button{border:0;background:none;display:grid;justify-items:center;gap:2px;padding:6px 2px;border-radius:10px;
+  font-size:.74rem;font-weight:600;color:var(--muted);cursor:pointer}
+nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-selected="true"]{color:var(--brand);background:#E8F3EC}
+footer{max-width:680px;margin:18px auto 0;padding:0 18px;font-size:.78rem;color:var(--muted);text-align:center}
+@media (prefers-reduced-motion:reduce){.stamp{animation:none}.meter i{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l16 6v12c0 10-6.5 18.5-16 22C14.500 40.500 8 32 8 22V10z" fill="#fff"/><path d="M16 24l6 6 11-13" fill="none" stroke="#0B5D3B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div>
+      <h1>Scam Shield NG</h1>
+      <p>Check before you click, pay or reply.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- MESSAGE -->
+  <section class="panel" id="p-message" role="tabpanel" aria-labelledby="t-message">
+    <div class="card">
+      <h2>Check a message</h2>
+      <p class="sub">Paste an SMS, WhatsApp or email text. It is checked on your phone and never sent anywhere.</p>
+      <label for="msg" class="sub" style="display:block;margin:0 0 6px">Message text</label>
+      <textarea id="msg" placeholder="Paste the message here..."></textarea>
+      <div class="btns">
+        <button class="btn pri" id="goMsg" type="button">Check message</button>
+        <button class="btn txt" id="exMsg" type="button">Try an example</button>
+        <button class="btn txt" id="clrMsg" type="button">Clear</button>
+      </div>
+      <div class="res" id="resMsg" hidden aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- LINK -->
+  <section class="panel" id="p-link" role="tabpanel" aria-labelledby="t-link" hidden>
+    <div class="card">
+      <h2>Check a link</h2>
+      <p class="sub">Paste the link without opening it. We look at how the address is built, a common giveaway of fake sites.</p>
+      <label for="lnk" class="sub" style="display:block;margin:0 0 6px">Link</label>
+      <input type="text" id="lnk" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="https://...">
+      <div class="btns">
+        <button class="btn pri" id="goLnk" type="button">Check link</button>
+        <button class="btn txt" id="exLnk" type="button">Try an example</button>
+      </div>
+      <div class="res" id="resLnk" hidden aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ALERT -->
+  <section class="panel" id="p-alert" role="tabpanel" aria-labelledby="t-alert" hidden>
+    <div class="card">
+      <h2>Fake credit alert check</h2>
+      <p class="sub">Selling something? Answer these before you release goods or services.</p>
+      <fieldset>
+        <legend>Where did you see the payment?</legend>
+        <label class="opt"><input type="radio" name="src" value="sms"><span>Only in an SMS, email, WhatsApp message or screenshot</span></label>
+        <label class="opt"><input type="radio" name="src" value="app"><span>In my own bank app, USSD or statement</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Does my balance show the exact amount?</legend>
+        <label class="opt"><input type="radio" name="bal" value="yes"><span>Yes, the money is in my balance</span></label>
+        <label class="opt"><input type="radio" name="bal" value="pending"><span>It says pending or processing</span></label>
+        <label class="opt"><input type="radio" name="bal" value="no"><span>No, I can't see it</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Tick anything that is happening</legend>
+        <label class="opt"><input type="checkbox" name="fl" value="rush"><span>The buyer is rushing me to release the goods</span></label>
+        <label class="opt"><input type="checkbox" name="fl" value="refund"><span>The buyer says they sent too much or by mistake and wants some back</span></label>
+        <label class="opt"><input type="checkbox" name="fl" value="num"><span>The alert came from a random number, not my bank's sender name</span></label>
+        <label class="opt"><input type="checkbox" name="fl" value="delay"><span>The buyer says "it's on the way" or blames network delay</span></label>
+      </fieldset>
+      <button class="btn pri" id="goAl" type="button">Get verdict</button>
+      <div class="res" id="resAl" hidden aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- GUIDE -->
+  <section class="panel" id="p-guide" role="tabpanel" aria-labelledby="t-guide" hidden>
+    <div class="card">
+      <h2>Five rules that stop most scams</h2>
+      <ul class="rules" style="margin-top:10px">
+        <li><b>Never share</b> your OTP, PIN, CVV, token or password. No bank worker needs them.</li>
+        <li><b>A credit alert is not money.</b> Check your own balance.</li>
+        <li><b>Real jobs, loans and prizes don't ask you to pay first.</b></li>
+        <li><b>Pressure plus secrecy is a scam.</b> "Do it now" and "tell no one" are warning signs.</li>
+        <li><b>Call back on a number you trust</b>, like the one on your card or the bank's official website, never the one in the message.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Common scams in Nigeria</h2>
+      <label for="q" class="sub" style="display:block;margin:0 0 6px">Search scams</label>
+      <input type="search" id="q" placeholder="e.g. job, alert, OTP, WhatsApp" style="margin-bottom:12px">
+      <div id="lib"></div>
+      <p class="sub" id="noHit" hidden style="margin-top:10px">Nothing matches that search.</p>
+    </div>
+    <div class="card">
+      <h2>If you have been scammed</h2>
+      <ol class="steps" style="margin-top:8px">
+        <li>Call your bank right away using the number on your card or the official website. Ask them to restrict the account and flag the transaction.</li>
+        <li>Change your PINs, passwords and banking app login. Contact your network if your SIM stopped working.</li>
+        <li>Save the evidence: screenshots, phone numbers, account details, receipts.</li>
+        <li>Report it to the police or the EFCC, and tell your bank you have done so.</li>
+        <li>Be careful of "recovery agents" who ask for a fee to get your money back. That is usually a second scam.</li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Scam Shield NG gives guidance based on common scam patterns. It cannot promise that a message or link is safe or fake. When in doubt, contact the company through its official channels. Nothing you type leaves your device.
+</footer>
+
+<nav aria-label="Tools">
+  <div role="tablist">
+    <button role="tab" id="t-message" data-tab="message" aria-selected="true" aria-controls="p-message">
+      <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Message</button>
+    <button role="tab" id="t-link" data-tab="link" aria-selected="false" aria-controls="p-link">
+      <svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></svg>Link</button>
+    <button role="tab" id="t-alert" data-tab="alert" aria-selected="false" aria-controls="p-alert">
+      <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/></svg>Alert</button>
+    <button role="tab" id="t-guide" data-tab="guide" aria-selected="false" aria-controls="p-guide">
+      <svg viewBox="0 0 24 24"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M9 9h6M9 13h6"/></svg>Guide</button>
+  </div>
+</nav>
+
+<script>
+/* ================= ENGINE (no DOM) ================= */
+var BRANDS=['gtbank','gtb','guaranty','accessbank','zenith','firstbank','uba','opay','palmpay','kuda','moniepoint','wema','sterling','fidelity','stanbic','unionbank','ecobank','mtn','airtel','nnpc','cbn','efcc','nimc','paystack','flutterwave','jumia','paypal','facebook','instagram','whatsapp','netflix'];
+var SHORT=/\b(bit\.ly|tinyurl\.com|t\.co|cutt\.ly|rb\.gy|is\.gd|ow\.ly|tiny\.cc|shorturl\.at|s\.id|goo\.gl)\b/i;
+var BAD_TLD=['xyz','top','click','icu','buzz','gq','tk','ml','cf','ga','cyou','rest','monster','cam','sbs'];
+var VERBS=/\b(send|share|give|provide|confirm|reply|enter|forward|submit|tell|dial|supply)\b/i;
+
+var MSG_RULES=[
+ {w:60,t:'Asks you for a code, PIN or private detail',
+  why:'Banks, telecoms and government agencies never ask you to send or confirm your OTP, PIN, CVV, token, password or BVN. Whoever asks wants to take over your account.',
+  f:function(t){var a=t.match(/\b(otp|one[- ]?time (password|code|pin)|pin|cvv|cvc|token|password|verification code|bvn|nin|card number|security code|card details)\b/i);var t2=t.replace(/(do not|don'?t|never|not to)\s+(share|give|disclose|tell|send|provide|forward|reveal)\b[^.!]*[.!]?/ig,'');return a&&VERBS.test(t2)?a[0]:null;}},
+ {w:30,t:'Pretends to be a bank, network or government body',
+  why:'Scammers copy trusted names and say your account is blocked or must be verified. Contact the organisation yourself using its official number or app.',
+  f:function(t){var b=t.match(/\b(gtb|gtbank|guaranty trust|access bank|zenith|uba|first ?bank|opay|palmpay|kuda|moniepoint|wema|sterling|fidelity|union bank|stanbic|ecobank|mtn|airtel|glo|9mobile|cbn|central bank|efcc|nimc|nnpc|firs|nysc|customs|police)\b/i);return b&&/(verify|update|suspend|block|deactivat|restrict|locked|expire|confirm|click|kyc|reactivat|link your)/i.test(t)?b[0]:null;}},
+ {w:50,t:'Wants you to pay a fee first',
+  why:'Real jobs, loans, scholarships and prizes do not charge you before you get them. Upfront fees are the main trick in advance-fee scams.',
+  f:function(t){return rxm(t,/(registration|processing|clearance|activation|training|insurance|admin(istrative)?|release|delivery|application|uniform) fees?\b|pay .{0,30}\b(to (receive|get|claim|collect)|before (you|we))|deposit .{0,25}to (get|receive|start|qualify)/i);}},
+ {w:50,t:'Says you won something',
+  why:'You cannot win a contest you never entered. "Free" prizes, data and airtime are used to get your details or money.',
+  f:function(t){return rxm(t,/(you('ve| have)? won|winner|you (are|have been) selected|lottery|jackpot|free (data|airtime|money|gift)|giveaway|claim your)/i);}},
+ {w:40,t:'Asks you to send money "back"',
+  why:'The "wrong transfer, please refund" trick relies on a fake or reversible payment. Tell them to ask their own bank for a reversal.',
+  f:function(t){return rxm(t,/(by mistake|wrong(ly)? (transfer|transaction|account|number)|refund (me|it)|send (it )?back|return (my|the) money|sent (too much|extra))/i);}},
+ {w:50,t:'Promises fast or guaranteed returns',
+  why:'No genuine investment guarantees profit. Doubling schemes and fixed daily returns are how Ponzi schemes lure people.',
+  f:function(t){return rxm(t,/(double your|guaranteed (returns?|profit)|\d+ ?% (daily|weekly|monthly|returns?|profit)|invest .{0,30}(get|earn|receive)|crypto .{0,25}(profit|signal)|forex .{0,25}(profit|signal))/i);}},
+ {w:45,t:'Claims to be family or a friend on a new number',
+  why:'"Hi Mum, this is my new number" followed by a money request is a common WhatsApp scam. Call the old number or ask a question only they can answer.',
+  f:function(t){var a=t.match(/(hi (mum|mom|dad|sis|bro)|new number|lost my phone|changed my number|this is my other number)/i);return a&&/(send|transfer|pay|borrow|loan|urgent)/i.test(t)?a[0]:null;}},
+ {w:50,t:'Offers an inheritance or large unclaimed funds',
+  why:'Inheritance, "next of kin" and dormant account messages from strangers are classic advance-fee scams.',
+  f:function(t){return rxm(t,/(inheritance|next of kin|unclaimed funds|dormant account|beneficiary|million (usd|dollars)|\$ ?\d[\d,]* ?million)/i);}},
+ {w:30,t:'Promises unusually high pay for easy work',
+  why:'Big daily pay for simple tasks is bait. Check the company independently before you share documents or pay anything.',
+  f:function(t){return rxm(t,/earn .{0,12}[\d,]{4,} ?(daily|per day|weekly|a week|monthly)|work from home .{0,40}(earn|pay)|\d[\d,]{3,} (daily|per day) for/i);}},
+ {w:25,t:'Asks you to keep it secret',
+  why:'Scammers isolate you so no one can warn you. A genuine request will survive a second opinion.',
+  f:function(t){return rxm(t,/(do not tell|don'?t tell|tell no one|keep (this )?(a )?(secret|confidential)|between us)/i);}},
+ {w:20,t:'Uses threats',
+  why:'Threats of arrest, legal action or a blocked account are meant to scare you into acting before you think.',
+  f:function(t){return rxm(t,/(arrest|prosecute|legal action|jail|blacklist|will be blocked|account (will be )?(closed|suspended|blocked))/i);}},
+ {w:25,t:'Looks like a payment alert',
+  why:'SMS alerts and screenshots can be faked. Only your own bank app, USSD or statement can confirm that money arrived.',
+  f:function(t){return rxm(t,/(credit alert|has been credited|credited (to|with|your)|you (have )?received (ngn|n|\u20a6) ?[\d,]+|transfer (of )?(ngn|n|\u20a6) ?[\d,]+ (was )?successful)/i);}},
+ {w:15,t:'Pushes you to act fast',
+  why:'Urgency is used to stop you from checking. Slow down and verify first.',
+  f:function(t){return rxm(t,/(urgent|immediately|within \d+ ?(hours?|hrs?|mins?|minutes?)|expires?|last chance|act now|today only|final warning|right now|asap)/i);}},
+ {w:15,t:'Contains a link',
+  why:'Links in unexpected messages often lead to fake login pages. Open the official app or type the website address yourself.',
+  f:function(t){return rxm(t,/(https?:\/\/\S+|www\.\S+|\b[a-z0-9-]+\.(com|ng|net|org|xyz|top|info|link|click|co|me|live|site|online|icu|cc|vip)\b\S*)/i);}},
+ {w:20,t:'Uses a shortened link',
+  why:'Short links hide where you will land. Scammers use them so you cannot see a fake address.',
+  f:function(t){return rxm(t,SHORT);}},
+ {w:10,t:'Moves you to WhatsApp, Telegram or DMs',
+  why:'Scammers prefer private chats where there is less moderation and no record of the offer.',
+  f:function(t){return rxm(t,/(whatsapp|telegram|dm me|inbox me|text me on|chat me on)/i);}}
+];
+function rxm(t,re){var m=t.match(re);return m?m[0]:null;}
+function levelOf(s){return s>=50?'high':s>=20?'mid':'low';}
+
+function analyzeMessage(text){
+  var flags=[],score=0;
+  MSG_RULES.forEach(function(r){
+    var hit=r.f(text);
+    if(hit){score+=r.w;flags.push({title:r.t,why:r.why,found:String(hit).replace(/\s+/g,' ').slice(0,60)});}
+  });
+  score=Math.min(100,score);
+  return {score:score,level:levelOf(score),flags:flags};
+}
+
+function analyzeLink(raw){
+  var s=(raw||'').trim(),hadScheme=/^[a-z][a-z0-9+.-]*:\/\//i.test(s),u;
+  if(!s)return {error:'Paste a link first.'};
+  try{u=new URL(hadScheme?s:'https://'+s);}catch(e){return {error:'That does not look like a web address.'};}
+  if(!/^https?:$/.test(u.protocol))return {error:'Only web links (http or https) can be checked.'};
+  var host=u.hostname.toLowerCase(),labels=host.split('.'),flags=[],score=0;
+  function add(w,t,why,found){score+=w;flags.push({title:t,why:why,found:found||''});}
+  var n=labels.length,sld=n>=2?labels[n-2]:host;
+  if(n>=3&&/^(com|co|org|gov|edu|net|ac)$/.test(labels[n-2])&&labels[n-1].length===2)sld=labels[n-3];
+  if(/^\d{1,3}(\.\d{1,3}){3}$/.test(host)||/^\[/.test(u.host))add(40,'Uses a number address instead of a name','Real companies use a proper name. A raw IP address is a strong sign of a fake or hacked site.',host);
+  if(hadScheme&&u.protocol==='http:')add(15,'Not encrypted (http)','The connection is not secure, so anything you type could be seen. Real login pages use https.',u.protocol+'//');
+  if(SHORT.test(host))add(25,'Shortened link','Short links hide the real destination. Ask for the full link or find the site yourself.',host);
+  if(/@/.test(s.split('?')[0].replace(/^[a-z]+:\/\//i,'').split('/')[0]))add(35,'Contains an @ sign before the site name','Everything before the @ is ignored by the browser, a trick to make a fake address look real.','@');
+  if(host.indexOf('xn--')>-1)add(35,'Uses look-alike characters','Addresses starting with "xn--" can imitate real names using foreign letters.',host);
+  var tld=labels[n-1];
+  if(BAD_TLD.indexOf(tld)>-1)add(20,'Unusual ending (.'+tld+')','Cheap endings like this are common on scam sites. Real banks use .com, .com.ng or .ng.','.'+tld);
+  if(n>=5)add(15,'Too many dots in the address','Long chains of subdomains are used to bury the real site name.',host);
+  if((host.match(/-/g)||[]).length>=2)add(10,'Many hyphens in the name','Scam sites often stack words like "secure-login-update".',host);
+  var nsld=sld.replace(/0/g,'o').replace(/1/g,'l');
+  if(nsld!==sld&&BRANDS.indexOf(nsld)>-1)add(40,'Imitates "'+nsld+'" using numbers','Swapping letters for digits (like 0 for o or 1 for l) is a classic look-alike trick.',sld);
+  else if(/[a-z][01]|[01][a-z]/.test(sld))add(10,'Digits used like letters','Names like "g00gle" or "pa1mpay" swap letters for numbers to look real.',sld);
+  var tokens=host.replace(/0/g,'o').replace(/1/g,'l').split(/[.-]/),brand=null;
+  for(var i=0;i<BRANDS.length&&!brand;i++){
+    var b=BRANDS[i];
+    if(tokens.some(function(tk){return b.length<=4?tk===b:tk.indexOf(b)===0;}))brand=b;
+  }
+  if(brand&&nsld!==brand&&nsld!==brand+'ng')add(25,'Uses the name "'+brand+'" in an unofficial-looking address','The main part of the address is "'+sld+'". Real sites sometimes look like this, so confirm by typing the official address yourself or using the app.',host);
+  var kw=(host+u.pathname).match(/(login|signin|verify|secure|update|confirm|claim|bonus|reward|prize|wallet|kyc|bvn|refund|free)/i);
+  if(kw)add(15,'Address contains "'+kw[0].toLowerCase()+'"','Words like this are common in fake pages that ask for logins, codes or card details.',kw[0]);
+  if(s.length>110)add(10,'Very long link','Long links can hide the real destination.',s.slice(0,40)+'...');
+  score=Math.min(100,score);
+  return {score:score,level:levelOf(score),flags:flags,host:host};
+}
+
+function alertVerdict(src,bal,flags){
+  var has=function(k){return flags.indexOf(k)>-1;};
+  if(src==='sms')return {level:'high',head:'Not paid',body:['A message or screenshot is not payment. Fake alerts are easy to make.','Do not release the goods. Check your own bank app or dial your bank\'s USSD code to see your balance.']};
+  if(bal==='pending')return {level:'mid',head:'Not paid yet',body:['"Pending" or "processing" means the money has not cleared.','Wait until it shows as successful in your balance before you release anything.']};
+  if(bal!=='yes')return {level:'high',head:'Not paid',body:['If it is not in your balance, you have not been paid.','Do not release the goods, whatever the buyer says about network delay.']};
+  var out=['The money shows in your own banking channel, so you can release the goods.'];
+  if(has('refund'))out.push('Do not send any money back yourself. If they overpaid, tell them to contact their bank for a reversal, and confirm with your bank that the credit is final first.');
+  if(has('rush')||has('delay')||has('num'))out.push('Some warning signs showed up (rushing, delays, or an odd sender). Since your balance is real, you are fine, but stay careful with this buyer.');
+  return {level:'low',head:'Payment confirmed',body:out};
+}
+
+var SCAMS=[
+ {n:'Fake credit alert',k:'alert sms pos vendor seller screenshot transfer',how:'A buyer shows a fake alert or screenshot, or sends a small real amount and a fake big one, then collects the goods.',flags:['Alert comes from a random number or only as a screenshot','"Pending" or "network delay" excuses','Pressure to release goods quickly'],do:'Check your own bank app or USSD balance. Release goods only after the money shows in your account.'},
+ {n:'Fake bank agent asking for OTP, PIN or BVN',k:'otp pin bvn bank call customer care account blocked',how:'Someone calls or texts as your bank, says your account has a problem, then asks for a code or PIN that lets them empty it.',flags:['Asks for OTP, PIN, CVV, token or password','Says your account will be blocked soon','Calls from a personal number'],do:'Hang up. Call the number on the back of your card or the official website. Never share codes with anyone.'},
+ {n:'Fake job, scholarship or recruitment fee',k:'job recruitment nysc scholarship fee training registration interview',how:'You are offered a job, scholarship or visa and asked to pay for registration, training, uniform or "clearance" first.',flags:['Pay before you start','Offer without an interview, or interview only on chat','Free email address (Gmail, Yahoo) as company email'],do:'Check the company on its official website and call it directly. Do not pay to get a job.'},
+ {n:'Investment doubling and Ponzi schemes',k:'investment crypto forex double returns ponzi profit',how:'You are promised fixed daily or weekly returns. Early payouts build trust, then more people are pulled in until the scheme collapses.',flags:['Guaranteed profit or "double your money"','Pressure to recruit friends','Cannot explain where the profit comes from'],do:'Check that the company is registered and licensed by the proper regulator (for example SEC Nigeria for investments). If it sounds too good, walk away.'},
+ {n:'"Wrong transfer, please refund me"',k:'wrong transfer refund mistake send back',how:'A stranger says they sent money to you by mistake and asks you to return it, often with a fake alert or a payment that is later reversed.',flags:['Contact from an unknown person','Asks you to send back to a different account','Urgent tone or sob story'],do:'Do not send anything. Tell them to contact their bank to start a reversal.'},
+ {n:'Loan scams and abusive loan apps',k:'loan app fee insurance interest harassment contacts',how:'You are approved for a loan but must pay "insurance" or "processing" first. Some apps copy your contacts and harass them if you are late.',flags:['Fee demanded before the loan','Asks for access to contacts, photos or messages','Unclear company name or lender license'],do:'Use only lenders on the regulator\'s approved list. Do not give apps access to your contacts.'},
+ {n:'Family or friend on a "new number"',k:'whatsapp new number mum dad impersonation borrow',how:'A message says "Hi Mum, I lost my phone, this is my new number", then asks for an urgent transfer.',flags:['New number from someone close to you','Money needed right now','Refuses to talk on a call'],do:'Call the old number or ask a question only the real person can answer before sending anything.'},
+ {n:'Romance and online "friend" scams',k:'romance love dating gift visa abroad',how:'Someone builds a relationship online for weeks, then has an emergency, a gift to clear at customs, or an investment to share.',flags:['Never meets or video calls','Asks for money, gift cards or crypto','Profile photos that appear elsewhere online'],do:'Never send money to someone you have not met. Try a reverse image search on their photos.'},
+ {n:'Fake customer care on social media',k:'twitter x instagram facebook dm customer support handle',how:'You complain publicly about a bank or network. A look-alike account replies and asks you to DM your details or call a number.',flags:['Handle has extra letters, numbers or underscores','Asks you to move to DM or WhatsApp','Asks for codes, card details or login'],do:'Use the verified account or the number on the official website. Real support never asks for your PIN or OTP.'},
+ {n:'Fake SIM, NIN or BVN update links',k:'sim nin bvn link update network block deadline',how:'A text says your SIM or account will be blocked unless you update details through a link.',flags:['Deadline and block threat','Link instead of an official app or office','Asks for BVN, NIN, card details or OTP'],do:'Update only through your network\'s official app or short code, the bank\'s app, or the agency\'s official site.'},
+ {n:'Fake delivery or "claim your prize" links',k:'delivery parcel package customs prize claim link card',how:'A message says a parcel or prize is waiting and asks for a small fee, paid through a link that steals your card details.',flags:['You are not expecting a parcel','Small fee through an unknown link','Spelling mistakes or odd website name'],do:'Contact the courier or shop through its official website. Do not enter card details on links from messages.'},
+ {n:'SIM swap and account takeover',k:'sim swap network lost signal takeover hijack',how:'Fraudsters get your number moved to a new SIM, then use it to receive your OTPs and take over accounts.',flags:['Your phone suddenly loses network for no reason','Unexpected "SIM changed" or login alerts','Calls asking for personal details beforehand'],do:'Contact your network and bank immediately. Use strong, unique PINs and do not share personal details with callers.'}
+];
+
+/*UI*/
+var $=function(s){return document.querySelector(s);};
+function h(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+
+var TODO={
+  high:['Do not click, reply or send anything.','Do not share codes, PINs or card details.','If you already did, call your bank right away using the number on your card.','Block the sender and warn others.'],
+  mid:['Do not click links or reply yet.','Contact the company through its official app, website or number.','Never share OTPs, PINs or card details.'],
+  low:['No warning signs found in this text, which does not prove it is genuine.','If it asks for money, codes or personal details, confirm through an official channel first.']
+};
+var NAMES={high:'High risk',mid:'Be careful',low:'No red flags'};
+var HEADS={high:'Likely a scam',mid:'Suspicious: verify first',low:'No obvious red flags'};
+
+function showResult(el,r,kind){
+  el.innerHTML='';el.hidden=false;
+  var top=h('div','stampwrap');
+  top.appendChild(h('div','stamp '+r.level,NAMES[r.level]));
+  var cnt=r.flags.length?r.flags.length+(r.flags.length===1?' warning sign found':' warning signs found'):'No warning signs found';
+  top.appendChild(h('div','count',HEADS[r.level]+'. '+cnt+'.'));
+  el.appendChild(top);
+  var m=h('div','meter '+r.level),i=h('i');i.style.width=Math.max(r.level==='low'?4:10,r.score)+'%';m.appendChild(i);m.setAttribute('role','img');m.setAttribute('aria-label','Risk level: '+NAMES[r.level]);
+  el.appendChild(m);
+  if(r.flags.length){
+    var ul=h('ul','flags '+r.level);
+    r.flags.forEach(function(f){
+      var li=h('li');li.appendChild(h('b','',f.title));li.appendChild(h('span','',f.why));
+      if(f.found)li.appendChild(h('em','','Found: '+f.found));
+      ul.appendChild(li);
+    });
+    el.appendChild(ul);
+  }
+  var td=h('div','todo '+r.level);td.appendChild(h('b','','What to do'));
+  var l=h('ul');TODO[r.level].forEach(function(t){l.appendChild(h('li','',t));});td.appendChild(l);el.appendChild(td);
+  el.appendChild(h('p','fine',kind==='link'?'This checks how the address is built. It does not open the site or know if it has been reported.':'This is a pattern check, not a guarantee. Use your judgement and verify with the real company.'));
+  el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});
+}
+
+/* Tabs */
+var TABS=['message','link','alert','guide'];
+function go(name){
+  if(TABS.indexOf(name)<0)name='message';
+  TABS.forEach(function(t){
+    $('#p-'+t).hidden=(t!==name);
+    $('#t-'+t).setAttribute('aria-selected',String(t===name));
+  });
+  try{history.replaceState(null,'','#'+name);}catch(e){}
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){go(b.dataset.tab);});});
+
+/* Message */
+$('#goMsg').addEventListener('click',function(){
+  var t=$('#msg').value.trim(),el=$('#resMsg');
+  if(!t){el.hidden=false;el.innerHTML='';el.appendChild(h('p','sub','Paste a message first.'));return;}
+  showResult(el,analyzeMessage(t),'msg');
+});
+$('#exMsg').addEventListener('click',function(){
+  $('#msg').value='Dear customer, your GTBank account has been suspended. Click http://gtb-verify-now.xyz within 24 hours and confirm your BVN and OTP to reactivate. Do not tell anyone.';
+  $('#goMsg').click();
+});
+$('#clrMsg').addEventListener('click',function(){$('#msg').value='';$('#resMsg').hidden=true;$('#msg').focus();});
+
+/* Link */
+$('#goLnk').addEventListener('click',function(){
+  var r=analyzeLink($('#lnk').value),el=$('#resLnk');
+  if(r.error){el.hidden=false;el.innerHTML='';el.appendChild(h('p','sub',r.error));return;}
+  showResult(el,r,'link');
+});
+$('#exLnk').addEventListener('click',function(){$('#lnk').value='http://gtbank-secure-login.xyz/verify?bvn=update';$('#goLnk').click();});
+$('#lnk').addEventListener('keydown',function(e){if(e.key==='Enter')$('#goLnk').click();});
+
+/* Alert */
+$('#goAl').addEventListener('click',function(){
+  var src=document.querySelector('input[name=src]:checked'),bal=document.querySelector('input[name=bal]:checked'),el=$('#resAl');
+  el.hidden=false;el.innerHTML='';
+  if(!src||!bal){el.appendChild(h('p','sub','Answer the first two questions to get a verdict.'));return;}
+  var fl=Array.prototype.map.call(document.querySelectorAll('input[name=fl]:checked'),function(x){return x.value;});
+  var v=alertVerdict(src.value,bal.value,fl);
+  el.appendChild(h('div','stamp '+v.level,v.head));
+  var td=h('div','todo '+v.level);td.style.marginTop='16px';
+  var ul=h('ul');v.body.forEach(function(t){ul.appendChild(h('li','',t));});td.appendChild(ul);el.appendChild(td);
+});
+
+/* Guide */
+(function(){
+  var lib=$('#lib');
+  SCAMS.forEach(function(s){
+    var d=h('details','sc');d.dataset.k=(s.n+' '+s.k+' '+s.how).toLowerCase();
+    d.appendChild(h('summary','',s.n));
+    var b=h('div','sc-b');
+    b.appendChild(h('p','',s.how));
+    var w=h('div');w.appendChild(h('h4','','Warning signs'));var ul=h('ul');s.flags.forEach(function(f){ul.appendChild(h('li','',f));});w.appendChild(ul);b.appendChild(w);
+    var dd=h('div','do');dd.appendChild(h('h4','','What to do'));dd.appendChild(h('p','',s.do));b.appendChild(dd);
+    d.appendChild(b);lib.appendChild(d);
+  });
+  $('#q').addEventListener('input',function(){
+    var q=this.value.trim().toLowerCase(),n=0;
+    lib.querySelectorAll('details').forEach(function(d){var ok=!q||d.dataset.k.indexOf(q)>-1;d.hidden=!ok;if(ok)n++;});
+    $('#noHit').hidden=n>0;
+  });
+})();
+
+go((location.hash||'').slice(1));
+if('serviceWorker' in navigator&&/^https:|^http:\/\/localhost/.test(location.href)){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+}
+</script>
+</body>
+</html>
